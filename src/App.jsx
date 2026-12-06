@@ -2,14 +2,32 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { searchAlbums } from './lib/itunes'
 import { loadArt } from './lib/art'
 import Shelf from './scene/Shelf'
+import Backdrop from './ui/Backdrop'
 import { clamp, createMotion } from './scene/motion'
 import Header from './ui/Header'
 import Hud from './ui/Hud'
 import ReleasePage from './ui/ReleasePage'
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const THEME_BAR = { light: '#F2F2F2', dark: '#0C0C0E' }
+
+function useTheme() {
+  // index.html sets data-theme before first paint (saved choice, else system preference)
+  const [theme, setTheme] = useState(() => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'))
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BAR[theme])
+    try {
+      localStorage.setItem('af-theme', theme)
+    } catch {
+      /* storage unavailable (private mode) — theme still applies for this visit */
+    }
+  }, [theme])
+  return [theme, () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))]
+}
 
 export default function App() {
+  const [theme, toggleTheme] = useTheme()
   const [albums, setAlbums] = useState([])
   const [status, setStatus] = useState('loading')
   const [query, setQuery] = useState('Daft Punk')
@@ -178,8 +196,10 @@ export default function App() {
 
   return (
     <main className={`app phase-${phase}`}>
+      <Backdrop src={albums.length ? albums[active]?.thumb ?? null : undefined} />
       <div ref={stageRef} className={`stage ${tip ? 'is-hovering' : ''}`}>
         <Shelf
+          theme={theme}
           albums={albums}
           active={active}
           motion={motion}
@@ -193,7 +213,15 @@ export default function App() {
         />
       </div>
 
-      <Header albums={albums} active={active} status={status} onSearch={runSearch} hidden={!inShelf} />
+      <Header
+        albums={albums}
+        active={active}
+        status={status}
+        onSearch={runSearch}
+        hidden={!inShelf}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+      />
       <Hud
         albums={albums}
         active={active}
@@ -210,7 +238,7 @@ export default function App() {
 
       {status === 'loading' && albums.length === 0 && <p className="loading mono">Pulling records from the archive…</p>}
 
-      {openAlbum && <ReleasePage album={openAlbum} phase={phase} onBack={back} overlayRef={overlayRef} />}
+      {openAlbum && <ReleasePage album={openAlbum} theme={theme} phase={phase} onBack={back} overlayRef={overlayRef} />}
     </main>
   )
 }

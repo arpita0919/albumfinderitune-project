@@ -1,15 +1,45 @@
 :root {
+  /* Light — "Frosted Studio" */
   --paper: #f4f3ef;
+  --base: #f2f2f2;
   --ink: #111111;
   --ink-2: rgba(17, 17, 17, 0.62);
   --ink-3: rgba(17, 17, 17, 0.38);
   --hair: rgba(17, 17, 17, 0.12);
+  --on-ink: #f4f3ef;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-hover: #ffffff;
+  --border: rgba(17, 17, 17, 0.12);
+  --border-strong: rgba(17, 17, 17, 0.35);
+  --scrim: rgba(242, 242, 242, 0.82);
+  --fallback: linear-gradient(160deg, #e9e7e1 0%, #cfcdc6 100%);
+  --shadow: rgba(17, 17, 17, 0.35);
   --signal: #d4532c;
   --sans: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   color-scheme: light;
+}
+
+/* Dark — "Listening Room" */
+[data-theme='dark'] {
+  --paper: #121214;
+  --base: #0c0c0e;
+  --ink: #f4f4f5;
+  --ink-2: #a1a1aa;
+  --ink-3: rgba(161, 161, 170, 0.72);
+  --hair: rgba(255, 255, 255, 0.08);
+  --on-ink: #111113;
+  --surface: #1c1c1f;
+  --surface-hover: #242428;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --scrim: rgba(12, 12, 14, 0.76);
+  --fallback: linear-gradient(160deg, #2a2a2e 0%, #0f0f11 100%);
+  --shadow: rgba(0, 0, 0, 0.7);
+  --signal: #ef5a33;
+  color-scheme: dark;
 }
 
 *,
@@ -26,8 +56,9 @@ body,
 }
 
 body {
-  background: var(--paper);
+  background: var(--base);
   color: var(--ink);
+  transition: color 0.3s ease;
   font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
@@ -66,6 +97,41 @@ button {
   background: currentColor;
   opacity: 0.5;
   vertical-align: middle;
+}
+
+/* ---------- album backdrop ---------- */
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--base);
+}
+
+.backdrop-layer {
+  position: absolute;
+  inset: 0;
+  background: center / cover no-repeat;
+  filter: blur(70px) saturate(1.3);
+  transform: scale(1.25); /* hides the transparent fringe blur leaves at the edges */
+  opacity: 0;
+  transition: opacity 500ms ease;
+  will-change: opacity;
+}
+
+.backdrop-layer.is-fallback {
+  background-image: var(--fallback);
+}
+
+.backdrop-layer.is-front {
+  opacity: 1;
+}
+
+.backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  transition: background-color 0.4s ease;
 }
 
 /* ---------- stage ---------- */
@@ -141,6 +207,7 @@ button {
   gap: 12px;
   white-space: nowrap;
   min-width: 0;
+  overflow: hidden;
 }
 
 .now-title {
@@ -148,12 +215,63 @@ button {
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 34vw;
+  max-width: 24vw;
   animation: fade-up 0.35s var(--ease-out);
 }
 
-.search {
+.tools {
   justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(10px);
+  color: var(--ink-3);
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s, background-color 0.3s;
+}
+
+.theme-toggle:hover {
+  border-color: var(--border-strong);
+}
+
+.theme-toggle:active {
+  transform: scale(0.97);
+}
+
+.theme-toggle .is-on {
+  color: var(--ink);
+}
+
+.theme-toggle .is-on::before {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 7px 1px 0;
+  border-radius: 50%;
+  background: var(--signal);
+  vertical-align: middle;
+}
+
+.theme-toggle .sep {
+  opacity: 0.5;
+}
+
+.search {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -161,16 +279,16 @@ button {
   height: 42px;
   padding: 0 8px 0 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid var(--hair);
+  background: var(--surface);
+  border: 1px solid var(--border);
   backdrop-filter: blur(10px);
-  transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s, background-color 0.3s, box-shadow 0.2s;
 }
 
 .search:focus-within {
-  border-color: rgba(17, 17, 17, 0.4);
-  background: #fff;
-  box-shadow: 0 6px 24px -12px rgba(17, 17, 17, 0.35);
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+  box-shadow: 0 6px 24px -12px var(--shadow);
 }
 
 .search svg {
@@ -204,7 +322,8 @@ button {
   height: 28px;
   border-radius: 50%;
   background: var(--paper);
-  border: 1px solid var(--hair);
+  border: 1px solid var(--border);
+  color: var(--ink-2);
   font-size: 12px;
   letter-spacing: 0;
 }
@@ -274,16 +393,16 @@ button {
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  border: 1px solid var(--hair);
-  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--border);
+  background: var(--surface);
   font-size: 18px;
   cursor: pointer;
   transition: background-color 0.2s, border-color 0.2s, transform 0.15s var(--ease-out), opacity 0.2s;
 }
 
 .arrow:hover:not(:disabled) {
-  background: #fff;
-  border-color: rgba(17, 17, 17, 0.3);
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
 }
 
 .arrow:active:not(:disabled) {
@@ -392,8 +511,8 @@ button {
   left: 0;
   padding: 7px 12px;
   border-radius: 999px;
-  background: rgba(17, 17, 17, 0.88);
-  color: var(--paper);
+  background: var(--ink);
+  color: var(--on-ink);
   font-size: 11px;
   pointer-events: none;
   white-space: nowrap;
@@ -455,8 +574,8 @@ button {
   height: 42px;
   padding: 0 18px;
   border-radius: 999px;
-  border: 1px solid rgba(17, 17, 17, 0.18);
-  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
   color: var(--ink);
   text-decoration: none;
   font: 500 14px var(--sans);
@@ -470,8 +589,8 @@ button {
 }
 
 .pill:hover {
-  background: rgba(255, 255, 255, 0.85);
-  border-color: rgba(17, 17, 17, 0.35);
+  background: var(--surface-hover);
+  border-color: var(--ink-3);
 }
 
 .pill:active {
@@ -481,11 +600,12 @@ button {
 .pill.solid {
   background: var(--ink);
   border-color: var(--ink);
-  color: var(--paper);
+  color: var(--on-ink);
 }
 
 .pill.solid:hover {
-  background: #2a2a2a;
+  background: var(--ink);
+  opacity: 0.86;
 }
 
 :focus-visible {
@@ -526,7 +646,7 @@ button {
 
 .release-info .dot {
   background: var(--accent);
-  box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.25);
+  box-shadow: 0 0 0 1px var(--border-strong);
 }
 
 .release-artist {
@@ -596,7 +716,7 @@ button {
 }
 
 .track:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.4);
+  background: var(--hair);
 }
 
 .track .num {
@@ -663,7 +783,7 @@ button {
 .track.skeleton .bar {
   height: 12px;
   border-radius: 6px;
-  background: rgba(17, 17, 17, 0.08);
+  background: var(--hair);
   animation: pulse 1.4s ease-in-out infinite;
 }
 
@@ -700,11 +820,10 @@ button {
 
 .release-art .cover {
   left: 0;
-  background: rgba(17, 17, 17, 0.08);
+  background: var(--hair);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.5) inset,
-    0 30px 60px -30px rgba(17, 17, 17, 0.55),
-    0 10px 20px -10px rgba(17, 17, 17, 0.3);
+    0 30px 60px -30px var(--shadow),
+    0 10px 20px -10px var(--shadow);
 }
 
 .release-art .cover img {
@@ -763,6 +882,13 @@ button {
 
 /* ---------- small screens ---------- */
 
+@media (max-width: 1100px) {
+  .now .muted,
+  .now .rule {
+    display: none;
+  }
+}
+
 @media (max-width: 860px) {
   .topbar {
     grid-template-columns: 1fr;
@@ -775,9 +901,12 @@ button {
   .brand {
     display: none;
   }
-  .search {
+  .tools {
     justify-self: stretch;
-    width: 100%;
+  }
+  .search {
+    flex: 1;
+    width: auto;
   }
   .hud {
     padding: 0 16px 16px;

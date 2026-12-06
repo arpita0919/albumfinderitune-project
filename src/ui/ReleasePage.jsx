@@ -86,7 +86,7 @@ function usePreviewPlayer() {
   return { playing, paused, progress, toggle, stop }
 }
 
-export default function ReleasePage({ album, phase, onBack, overlayRef }) {
+export default function ReleasePage({ album, theme, phase, onBack, overlayRef }) {
   const art = useArt(album)
   const [tracks, setTracks] = useState({ id: null, list: [], status: 'loading' })
   const player = usePreviewPlayer()
@@ -111,8 +111,8 @@ export default function ReleasePage({ album, phase, onBack, overlayRef }) {
   const status = tracks.id === album.id ? tracks.status : 'loading'
   const totalMs = list.reduce((s, t) => s + t.ms, 0)
   const multiDisc = list.some((t) => t.disc > 1)
-  const color = art?.color ?? [220, 218, 212]
-  const tint = pageTint(color)
+  const color = art?.color ?? [128, 128, 128]
+  const tint = pageTint(color, theme)
   const ink = inkOn(tint)
   const spinning = player.playing && !player.paused
 

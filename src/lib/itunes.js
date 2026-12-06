@@ -28,6 +28,7 @@ export async function searchAlbums(term, signal) {
       trackCount: r.trackCount ?? 0,
       copyright: r.copyright ?? '',
       artwork: sharpArtwork(r.artworkUrl100),
+      thumb: r.artworkUrl100, // smallest size: plenty for a 70px blur
       appleUrl: r.collectionViewUrl,
     })
   }

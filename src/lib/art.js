@@ -408,4 +408,5 @@ export function labelCanvas(album, color) {
 export const labelTexture = (album, color) => toTexture(labelCanvas(album, color))
 
 export const labelColor = (color) => mix(color, PAPER, 0.72)
-export const pageTint = (color) => mix(color, PAPER, 0.86)
+export const pageTint = (color, theme = 'light') =>
+  theme === 'dark' ? mix(color, [16, 16, 18], 0.84) : mix(color, PAPER, 0.86)

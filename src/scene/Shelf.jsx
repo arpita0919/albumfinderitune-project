@@ -7,7 +7,7 @@ import {
 } from '../lib/art'
 import { ARC, SLEEVE, arcPosition, clamp, damp, lerp, openPose } from './motion'
 
-const BG = '#F4F3EF'
+const FOG = { light: '#EDEDEC', dark: '#17171A' }
 const BASE_FOV = 36
 const LOOK = new THREE.Vector3(0, -0.34, 0)
 const CAM = { y: 0.42, z: 5.5 }
@@ -121,20 +121,32 @@ function Rig({ motion, onActive, onOpened, onClosed, overlayRef, reducedMotion }
 
 /* ---------- platter ---------- */
 
-function useDashTexture() {
-  return useMemo(() => {
+const PLATTER_THEME = {
+  light: {
+    rim: '#D8D6D0', dash: '#2E2D2A', highlight: 'rgba(255,255,255,0.5)',
+    top: '#E6E4DE', bottom: '#CFCDC6', ring: '#B9B7B0', rimMetal: 0.25, shadow: 0.22,
+  },
+  // displayed colours land near #1C1C1F once the scene lights are applied
+  dark: {
+    rim: '#0F0F11', dash: 'rgba(255,255,255,0.26)', highlight: 'rgba(255,255,255,0.08)',
+    top: '#0C0C0E', bottom: '#09090A', ring: '#060607', rimMetal: 0.1, shadow: 0.55,
+  },
+}
+
+function useDashTexture(p) {
+  const tex = useMemo(() => {
     const c = document.createElement('canvas')
     c.width = 512
     c.height = 64
     const ctx = c.getContext('2d')
-    ctx.fillStyle = '#D8D6D0'
+    ctx.fillStyle = p.rim
     ctx.fillRect(0, 0, 512, 64)
-    ctx.fillStyle = '#2E2D2A'
+    ctx.fillStyle = p.dash
     for (let x = 0; x < 512; x += 32) {
       ctx.fillRect(x + 4, 18, 18, 6)
       ctx.fillRect(x + 20, 38, 18, 6)
     }
-    ctx.fillStyle = 'rgba(255,255,255,0.5)'
+    ctx.fillStyle = p.highlight
     ctx.fillRect(0, 0, 512, 3)
     const t = new THREE.CanvasTexture(c)
     t.colorSpace = THREE.SRGBColorSpace
@@ -142,28 +154,54 @@ function useDashTexture() {
     t.repeat.set(36, 1)
     t.anisotropy = 8
     return t
-  }, [])
+  }, [p])
+  useEffect(() => () => tex.dispose(), [tex])
+  return tex
 }
 
-function Platter({ motion }) {
+/** Soft radial shadow that grounds the platter against the backdrop. */
+const groundTex = (() => {
+  let t
+  return () => {
+    if (t) return t
+    const c = document.createElement('canvas')
+    c.width = c.height = 256
+    const ctx = c.getContext('2d')
+    const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128)
+    g.addColorStop(0, 'rgba(0,0,0,1)')
+    g.addColorStop(0.72, 'rgba(0,0,0,0.85)')
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 256, 256)
+    t = new THREE.CanvasTexture(c)
+    return t
+  }
+})()
+
+function Platter({ motion, theme }) {
   const ref = useRef()
-  const dash = useDashTexture()
+  const p = PLATTER_THEME[theme]
+  const dash = useDashTexture(p)
   const r = ARC.radius + 0.42
   useFrame(() => {
     ref.current.rotation.y = (-motion.current.o * ARC.gap) / ARC.radius
   })
   return (
     <group position={[0, -SLEEVE.h / 2, -ARC.radius]}>
+      <mesh position={[0, -0.34, 0.25]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
+        <planeGeometry args={[(r + 0.9) * 2, (r + 0.9) * 2]} />
+        <meshBasicMaterial map={groundTex()} transparent opacity={p.shadow} depthWrite={false} fog={false} />
+      </mesh>
       <group ref={ref}>
         <mesh position={[0, -0.07, 0]} receiveShadow>
           <cylinderGeometry args={[r, r, 0.14, 160, 1, false]} />
-          <meshStandardMaterial attach="material-0" map={dash} roughness={0.55} metalness={0.25} />
-          <meshStandardMaterial attach="material-1" color="#E6E4DE" roughness={0.8} />
-          <meshStandardMaterial attach="material-2" color="#CFCDC6" roughness={0.8} />
+          <meshStandardMaterial attach="material-0" map={dash} roughness={0.6} metalness={p.rimMetal} />
+          <meshStandardMaterial attach="material-1" color={p.top} roughness={0.9} />
+          <meshStandardMaterial attach="material-2" color={p.bottom} roughness={0.9} />
         </mesh>
         <mesh position={[0, -0.16, 0]}>
           <cylinderGeometry args={[r - 0.25, r - 0.15, 0.06, 160]} />
-          <meshStandardMaterial color="#B9B7B0" roughness={0.6} metalness={0.3} />
+          <meshStandardMaterial color={p.ring} roughness={0.6} metalness={0.3} />
         </mesh>
       </group>
     </group>
@@ -292,7 +330,7 @@ function Sleeve({ album, motion, isActive, onSelect, onHover }) {
 
 /* ---------- canvas ---------- */
 
-export default function Shelf({ albums, active, motion, onActive, onSelect, onHover, onOpened, onClosed, overlayRef, reducedMotion }) {
+export default function Shelf({ theme, albums, active, motion, onActive, onSelect, onHover, onOpened, onClosed, overlayRef, reducedMotion }) {
   const cbs = useRef({})
   cbs.current = { onActive, onOpened, onClosed, onSelect, onHover }
 
@@ -302,11 +340,10 @@ export default function Shelf({ albums, active, motion, onActive, onSelect, onHo
       flat
       dpr={[1, 2]}
       camera={{ fov: BASE_FOV, position: [0, CAM.y, CAM.z], near: 0.004, far: 60 }}
-      gl={{ antialias: true }}
+      gl={{ antialias: true, alpha: true }}
       onPointerMissed={() => cbs.current.onHover(-1)}
     >
-      <color attach="background" args={[BG]} />
-      <fog attach="fog" args={[BG, 7, 15]} />
+      <fog attach="fog" args={[FOG[theme], 8, 16]} />
       <ambientLight intensity={1.15} />
       <directionalLight
         position={[3.5, 7, 6]}
@@ -335,7 +372,7 @@ export default function Shelf({ albums, active, motion, onActive, onSelect, onHo
         onOpened={() => cbs.current.onOpened()}
         onClosed={() => cbs.current.onClosed()}
       />
-      <Platter motion={motion} />
+      <Platter motion={motion} theme={theme} />
       {albums.map((a) => (
         <Sleeve
           key={a.id}
