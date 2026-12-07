@@ -14,12 +14,13 @@ const CAM = { y: 0.42, z: 5.5 }
 
 /* ---------- camera + physics ---------- */
 
-function Rig({ motion, onActive, onOpened, onClosed, overlayRef, reducedMotion }) {
+function Rig({ motion, onActive, onOpened, onClosed, overlayRef, stageRef, reducedMotion }) {
   const { camera, size } = useThree()
   const parallax = useRef(new THREE.Vector2())
   const look = useRef(new THREE.Vector3())
   const pos = useRef(new THREE.Vector3())
   const lastActive = useRef(-1)
+  const written = useRef({})
 
   useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 1 / 30)
@@ -103,17 +104,24 @@ function Rig({ motion, onActive, onOpened, onClosed, overlayRef, reducedMotion }
     }
 
     // --- release page grows out of the spindle hole ---
+    let px = 0
+    if (p.dive > 0) {
+      const d = camera.position.z - (ARC.coverRadial + p.sleeveZ + p.discZ)
+      const halfH = Math.max(d, 1e-4) * Math.tan(THREE.MathUtils.degToRad(fov / 2))
+      px = (DISC.hole / halfH) * (size.height / 2)
+    }
+    const hole = `${Math.min(px, 4000).toFixed(1)}px`
+    const dive = p.dive.toFixed(4)
+    // Write only on change: every write restyles the element's subtree. The stage gets the
+    // same radius so it can cut the hole out of the canvas (see .stage mask in index.css).
+    const w = written.current
     const el = overlayRef.current
     if (el) {
-      let px = 0
-      if (p.dive > 0) {
-        const d = camera.position.z - (ARC.coverRadial + p.sleeveZ + p.discZ)
-        const halfH = Math.max(d, 1e-4) * Math.tan(THREE.MathUtils.degToRad(fov / 2))
-        px = (DISC.hole / halfH) * (size.height / 2)
-      }
-      el.style.setProperty('--hole', `${Math.min(px, 4000).toFixed(1)}px`)
-      el.style.setProperty('--dive', p.dive.toFixed(4))
+      if (w.el !== el) Object.assign(w, { el, hole: null, dive: null })
+      if (w.hole !== hole) el.style.setProperty('--hole', (w.hole = hole))
+      if (w.dive !== dive) el.style.setProperty('--dive', (w.dive = dive))
     }
+    if (stageRef.current && w.stageHole !== hole) stageRef.current.style.setProperty('--hole', (w.stageHole = hole))
   }, -1)
 
   return null
@@ -330,12 +338,13 @@ function Sleeve({ album, motion, isActive, onSelect, onHover }) {
 
 /* ---------- canvas ---------- */
 
-export default function Shelf({ theme, albums, active, motion, onActive, onSelect, onHover, onOpened, onClosed, overlayRef, reducedMotion }) {
+export default function Shelf({ theme, albums, active, motion, paused, onActive, onSelect, onHover, onOpened, onClosed, overlayRef, stageRef, reducedMotion }) {
   const cbs = useRef({})
   cbs.current = { onActive, onOpened, onClosed, onSelect, onHover }
 
   return (
     <Canvas
+      frameloop={paused ? 'never' : 'always'} // nothing to draw while the release page covers the scene
       shadows
       flat
       dpr={[1, 2]}
@@ -367,6 +376,7 @@ export default function Shelf({ theme, albums, active, motion, onActive, onSelec
       <Rig
         motion={motion}
         overlayRef={overlayRef}
+        stageRef={stageRef}
         reducedMotion={reducedMotion}
         onActive={(i) => cbs.current.onActive(i)}
         onOpened={() => cbs.current.onOpened()}

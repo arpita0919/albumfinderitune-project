@@ -11,10 +11,21 @@
   --surface-hover: #ffffff;
   --border: rgba(17, 17, 17, 0.12);
   --border-strong: rgba(17, 17, 17, 0.35);
-  --scrim: rgba(242, 242, 242, 0.82);
-  --fallback: linear-gradient(160deg, #e9e7e1 0%, #cfcdc6 100%);
   --shadow: rgba(17, 17, 17, 0.35);
   --signal: #d4532c;
+  /* release page: moving cover backdrop */
+  --cover-base: #f4f3ef;
+  --cover-filter: saturate(1.15);
+  --cover-scrim: linear-gradient(90deg, rgba(244, 243, 239, 0.92) 0%, rgba(244, 243, 239, 0.7) 48%, rgba(244, 243, 239, 0.3) 100%);
+  --cover-scrim-stacked: linear-gradient(180deg, rgba(244, 243, 239, 0.55) 0%, rgba(244, 243, 239, 0.86) 40%, rgba(244, 243, 239, 0.92) 100%);
+  /* shelf: clear over the platter, denser toward the top bar and the timeline */
+  --vignette:
+    linear-gradient(180deg, rgba(244, 243, 239, 0.72) 0%, rgba(244, 243, 239, 0) 20%, rgba(244, 243, 239, 0) 62%, rgba(244, 243, 239, 0.88) 100%),
+    radial-gradient(ellipse 70% 62% at 50% 46%, rgba(244, 243, 239, 0.2) 0%, rgba(244, 243, 239, 0.48) 62%, rgba(244, 243, 239, 0.82) 100%);
+  /* opaque-enough chips: no backdrop-filter over the moving cover */
+  --chip: rgba(250, 250, 248, 0.8);
+  --chip-hover: rgba(255, 255, 255, 0.94);
+  --chip-border: rgba(17, 17, 17, 0.16);
   --sans: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -35,10 +46,18 @@
   --surface-hover: #242428;
   --border: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.22);
-  --scrim: rgba(12, 12, 14, 0.76);
-  --fallback: linear-gradient(160deg, #2a2a2e 0%, #0f0f11 100%);
   --shadow: rgba(0, 0, 0, 0.7);
   --signal: #ef5a33;
+  --cover-base: #09090b;
+  --cover-filter: brightness(0.6) saturate(1.15);
+  --cover-scrim: linear-gradient(90deg, rgba(8, 8, 10, 0.9) 0%, rgba(8, 8, 10, 0.65) 48%, rgba(8, 8, 10, 0.3) 100%);
+  --cover-scrim-stacked: linear-gradient(180deg, rgba(8, 8, 10, 0.5) 0%, rgba(8, 8, 10, 0.82) 40%, rgba(8, 8, 10, 0.9) 100%);
+  --vignette:
+    linear-gradient(180deg, rgba(8, 8, 10, 0.7) 0%, rgba(8, 8, 10, 0) 20%, rgba(8, 8, 10, 0) 62%, rgba(8, 8, 10, 0.88) 100%),
+    radial-gradient(ellipse 70% 62% at 50% 46%, rgba(8, 8, 10, 0.2) 0%, rgba(8, 8, 10, 0.48) 62%, rgba(8, 8, 10, 0.85) 100%);
+  --chip: rgba(15, 15, 19, 0.72);
+  --chip-hover: rgba(30, 30, 36, 0.86);
+  --chip-border: rgba(255, 255, 255, 0.16);
   color-scheme: dark;
 }
 
@@ -55,8 +74,12 @@ body,
   margin: 0;
 }
 
+html {
+  background: var(--base); /* only seen before the app mounts; .cover-bg paints the base after */
+}
+
 body {
-  background: var(--base);
+  background: transparent;
   color: var(--ink);
   transition: color 0.3s ease;
   font-family: var(--sans);
@@ -101,37 +124,57 @@ button {
 
 /* ---------- album backdrop ---------- */
 
-.backdrop {
-  position: absolute;
+/* .app isolates a two-layer stack: the moving cover at z 0, all UI at z 1 on its own GPU
+   layer, so the UI is never re-rastered while the cover beneath it transforms. */
+.cover-bg {
+  position: fixed;
   inset: 0;
+  z-index: 0;
   overflow: hidden;
-  background: var(--base);
+  pointer-events: none;
+  background: var(--cover-base);
 }
 
-.backdrop-layer {
+/* 4% bleed on every side so the 1.5deg tilt + pan never uncovers a corner, even on ultrawide */
+.cover-bg-motion {
+  position: absolute;
+  inset: -4%;
+  animation: ken-burns 22s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.cover-bg-img {
   position: absolute;
   inset: 0;
-  background: center / cover no-repeat;
-  filter: blur(70px) saturate(1.3);
-  transform: scale(1.25); /* hides the transparent fringe blur leaves at the edges */
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: var(--cover-filter);
   opacity: 0;
-  transition: opacity 500ms ease;
-  will-change: opacity;
+  transition: opacity 650ms ease;
 }
 
-.backdrop-layer.is-fallback {
-  background-image: var(--fallback);
-}
-
-.backdrop-layer.is-front {
+.cover-bg-img.is-front {
   opacity: 1;
 }
 
-.backdrop-scrim {
+/* shelf vignette; under the release page that page's own directional scrim takes over */
+.cover-bg-vignette {
   position: absolute;
   inset: 0;
-  background: var(--scrim);
-  transition: background-color 0.4s ease;
+  background: var(--vignette);
+  transition: opacity 650ms ease;
+}
+
+.cover-bg.is-release .cover-bg-vignette {
+  opacity: 0;
+}
+
+.foreground {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  transform: translateZ(0);
 }
 
 /* ---------- stage ---------- */
@@ -139,6 +182,7 @@ button {
 .app {
   position: fixed;
   inset: 0;
+  isolation: isolate;
 }
 
 .stage {
@@ -160,6 +204,10 @@ button {
 .phase-closing .stage,
 .phase-release .stage {
   cursor: default;
+  /* Cut the spindle hole out of the 3D canvas, matching the release page's clip circle, so
+     the hole always shows the shared cover backdrop and never the scene inside the disc. */
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent calc(var(--hole, 0px) - 0.5px), #000 calc(var(--hole, 0px) + 0.5px));
+  mask-image: radial-gradient(circle at 50% 50%, transparent calc(var(--hole, 0px) - 0.5px), #000 calc(var(--hole, 0px) + 0.5px));
 }
 
 /* ---------- top bar ---------- */
@@ -216,7 +264,7 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 24vw;
-  animation: fade-up 0.35s var(--ease-out);
+  animation: fade-up 0.35s var(--ease-out) both;
 }
 
 .tools {
@@ -234,9 +282,8 @@ button {
   height: 42px;
   padding: 0 16px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  backdrop-filter: blur(10px);
+  border: 1px solid var(--chip-border);
+  background: var(--chip);
   color: var(--ink-3);
   font-size: 11px;
   cursor: pointer;
@@ -279,9 +326,8 @@ button {
   height: 42px;
   padding: 0 8px 0 14px;
   border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  backdrop-filter: blur(10px);
+  background: var(--chip);
+  border: 1px solid var(--chip-border);
   transition: border-color 0.2s, background-color 0.3s, box-shadow 0.2s;
 }
 
@@ -363,7 +409,7 @@ button {
 
 .caption {
   text-align: center;
-  animation: fade-up 0.4s var(--ease-out);
+  animation: fade-up 0.4s var(--ease-out) both;
 }
 
 .caption .eyebrow {
@@ -540,7 +586,9 @@ button {
   position: fixed;
   inset: 0;
   z-index: 10;
-  background: var(--tint);
+  /* translucent scrim over the app-wide moving cover; as a background it is clipped by the
+     dive's circle and stays put while the page scrolls */
+  background: var(--cover-scrim);
   color: var(--ink);
   clip-path: circle(var(--hole, 0px) at 50% 50%);
   overflow-y: auto;
@@ -595,6 +643,16 @@ button {
 
 .pill:active {
   transform: scale(0.97);
+}
+
+.pill:not(.solid) {
+  background: var(--chip);
+  border-color: var(--chip-border);
+}
+
+.pill:not(.solid):hover {
+  background: var(--chip-hover);
+  border-color: var(--border-strong);
 }
 
 .pill.solid {
@@ -772,6 +830,7 @@ button {
   bottom: -1px;
   height: 2px;
   background: var(--ink);
+  transform: scaleX(0);
   transform-origin: left;
 }
 
@@ -821,9 +880,7 @@ button {
 .release-art .cover {
   left: 0;
   background: var(--hair);
-  box-shadow:
-    0 30px 60px -30px var(--shadow),
-    0 10px 20px -10px var(--shadow);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
 }
 
 .release-art .cover img {
@@ -850,7 +907,7 @@ button {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
   animation: spin 1.8s linear infinite;
   animation-play-state: paused;
 }
@@ -871,6 +928,15 @@ button {
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes ken-burns {
+  from {
+    transform: translate3d(-3%, -2%, 0) scale(1.08) rotate(-1.5deg);
+  }
+  to {
+    transform: translate3d(3%, 2%, 0) scale(1.22) rotate(1.5deg);
   }
 }
 
@@ -932,6 +998,9 @@ button {
     order: -1;
     max-width: 420px;
   }
+  .release {
+    background: var(--cover-scrim-stacked);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -940,5 +1009,9 @@ button {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+  .cover-bg-motion {
+    animation: none;
+    transform: scale(1.12);
   }
 }

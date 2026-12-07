@@ -30,16 +30,17 @@ function DiscFace({ album, color }) {
 function usePreviewPlayer() {
   const audio = useRef(null)
   const raf = useRef(0)
+  const bar = useRef(null) // progress bar of the current track, driven outside React
   const [playing, setPlaying] = useState(null)
   const [paused, setPaused] = useState(true)
-  const [progress, setProgress] = useState(0)
 
   useEffect(() => {
     const a = new Audio()
     a.preload = 'none'
     audio.current = a
+    // writes the bar directly: a setState here would re-render the whole page every frame
     const tick = () => {
-      setProgress(a.duration ? a.currentTime / a.duration : 0)
+      if (bar.current) bar.current.style.transform = `scaleX(${a.duration ? a.currentTime / a.duration : 0})`
       raf.current = requestAnimationFrame(tick)
     }
     const onPlay = () => {
@@ -51,10 +52,7 @@ function usePreviewPlayer() {
       setPaused(true)
       cancelAnimationFrame(raf.current)
     }
-    const onEnded = () => {
-      setProgress(0)
-      setPlaying(null)
-    }
+    const onEnded = () => setPlaying(null)
     a.addEventListener('play', onPlay)
     a.addEventListener('pause', onPause)
     a.addEventListener('ended', onEnded)
@@ -78,12 +76,11 @@ function usePreviewPlayer() {
     }
     a.src = track.preview
     setPlaying(track.id)
-    setProgress(0)
     a.play().catch(() => setPaused(true))
   }
   const stop = () => audio.current?.pause()
 
-  return { playing, paused, progress, toggle, stop }
+  return { playing, paused, bar, toggle, stop }
 }
 
 export default function ReleasePage({ album, theme, phase, onBack, overlayRef }) {
@@ -124,7 +121,7 @@ export default function ReleasePage({ album, theme, phase, onBack, overlayRef })
       }}
       tabIndex={-1}
       className={`release is-${phase}`}
-      style={{ '--tint': css(tint), '--accent': css(color), '--ink': css(ink) }}
+      style={{ '--accent': css(color), '--ink': css(ink) }}
       role="dialog"
       aria-modal="true"
       aria-label={`${album.title} by ${album.artist}`}
@@ -198,7 +195,7 @@ export default function ReleasePage({ album, theme, phase, onBack, overlayRef })
                         {t.artist !== album.artist && <span className="feat"> — {t.artist}</span>}
                       </span>
                       <span className="mono dur">{formatDuration(t.ms)}</span>
-                      {isCurrent && <span className="progress" style={{ transform: `scaleX(${player.progress})` }} />}
+                      {isCurrent && <span ref={player.bar} className="progress" />}
                     </button>
                   </li>
                 )

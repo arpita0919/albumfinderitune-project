@@ -193,52 +193,59 @@ export default function App() {
 
   const tip = hovered >= 0 && phase === 'shelf' ? albums[hovered] : null
   const inShelf = phase === 'shelf'
+  // the open album while diving / reading, otherwise whatever sits on the platter
+  const cover = openAlbum ?? albums[active]
+  const backdropSrc = albums.length ? cover?.artwork ?? null : undefined
 
   return (
     <main className={`app phase-${phase}`}>
-      <Backdrop src={albums.length ? albums[active]?.thumb ?? null : undefined} />
-      <div ref={stageRef} className={`stage ${tip ? 'is-hovering' : ''}`}>
-        <Shelf
-          theme={theme}
+      <Backdrop src={backdropSrc} view={phase === 'release' ? 'release' : 'shelf'} />
+      <div className="foreground">
+        <div ref={stageRef} className={`stage ${tip ? 'is-hovering' : ''}`}>
+          <Shelf
+            theme={theme}
+            albums={albums}
+            active={active}
+            motion={motion}
+            paused={phase === 'release'}
+            overlayRef={overlayRef}
+            stageRef={stageRef}
+            reducedMotion={reducedMotion}
+            onActive={setActive}
+            onSelect={open}
+            onHover={onHover}
+            onOpened={() => setPhase('release')}
+            onClosed={onClosed}
+          />
+        </div>
+
+        <Header
           albums={albums}
           active={active}
-          motion={motion}
-          overlayRef={overlayRef}
-          reducedMotion={reducedMotion}
-          onActive={setActive}
-          onSelect={open}
-          onHover={onHover}
-          onOpened={() => setPhase('release')}
-          onClosed={onClosed}
+          status={status}
+          onSearch={runSearch}
+          hidden={!inShelf}
+          theme={theme}
+          onToggleTheme={toggleTheme}
         />
+        <Hud
+          albums={albums}
+          active={active}
+          status={status}
+          query={query}
+          onStep={(d) => goTo(active + d)}
+          onPick={goTo}
+          hidden={!inShelf}
+        />
+
+        <div ref={tipRef} className={`tip mono ${tip ? 'is-on' : ''}`} aria-hidden="true">
+          {tip && `${tip.catalog} · ${tip.title}`}
+        </div>
+
+        {status === 'loading' && albums.length === 0 && <p className="loading mono">Pulling records from the archive…</p>}
+
+        {openAlbum && <ReleasePage album={openAlbum} theme={theme} phase={phase} onBack={back} overlayRef={overlayRef} />}
       </div>
-
-      <Header
-        albums={albums}
-        active={active}
-        status={status}
-        onSearch={runSearch}
-        hidden={!inShelf}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-      />
-      <Hud
-        albums={albums}
-        active={active}
-        status={status}
-        query={query}
-        onStep={(d) => goTo(active + d)}
-        onPick={goTo}
-        hidden={!inShelf}
-      />
-
-      <div ref={tipRef} className={`tip mono ${tip ? 'is-on' : ''}`} aria-hidden="true">
-        {tip && `${tip.catalog} · ${tip.title}`}
-      </div>
-
-      {status === 'loading' && albums.length === 0 && <p className="loading mono">Pulling records from the archive…</p>}
-
-      {openAlbum && <ReleasePage album={openAlbum} theme={theme} phase={phase} onBack={back} overlayRef={overlayRef} />}
     </main>
   )
 }
