@@ -243,7 +243,7 @@ export function makeBackTexture(album, color) {
 
   ctx.fillStyle = css(ink, 0.8)
   ctx.font = `500 26px ${MONO}`
-  ctx.fillText('● ALBUM FINDER', 80, S - 110)
+  ctx.fillText('● ALBIFY', 80, S - 110)
 
   // barcode
   const bx = S - 330, by = S - 220

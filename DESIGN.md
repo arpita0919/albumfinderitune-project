@@ -1,4 +1,4 @@
-# 3D Album Finder Design Spec
+# Albify Design Spec
 - **Aesthetic:** Clean, tactile studio archive on a warm off-white background (`#F4F3EF`) with crisp dark typography (`#111111`). Zero generic SaaS cards or neon gradients.
 - **Typography:** Clean neo-grotesque display font (`Plus Jakarta Sans` or `Inter`) paired with `JetBrains Mono` for track numbers, release years, and durations.
 - **3D Shelf & Platter:** Albums are rendered as real 3D physical sleeves with discs inside, arranged in a curved arc on a rotating turntable platter. Scrolling or dragging rotates the arc smoothly with inertia.

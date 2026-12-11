@@ -7,7 +7,7 @@ export default function Header({ albums, active, status, onSearch, hidden, theme
   return (
     <header className={`topbar ${hidden ? 'is-hidden' : ''}`}>
       <div className="brand mono">
-        <span>Album Finder</span>
+        <span>Albify</span>
         <span className="muted">/ {String(albums.length).padStart(2, '0')} releases</span>
       </div>
 

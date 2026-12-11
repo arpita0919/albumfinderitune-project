@@ -133,7 +133,7 @@ export default function ReleasePage({ album, theme, phase, onBack, overlayRef })
             ← Back to Shelf
           </button>
           <span className="mono muted">
-            Album Finder <span className="rule" /> AF-{album.catalog}
+            Albify <span className="rule" /> AF-{album.catalog}
           </span>
         </header>
 
