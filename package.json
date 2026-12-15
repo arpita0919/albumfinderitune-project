@@ -1,7 +1,8 @@
 {
   "name": "albify",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "3D disc archive: browse albums from the iTunes Search API as sleeves on a spinning shelf",
   "type": "module",
   "scripts": {
     "dev": "vite",
