@@ -1,16 +1,29 @@
-# React + Vite
+# Albify
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A 3D disc archive: search any artist or album and browse the results as physical sleeves on a curved, rotating shelf. Click a sleeve and the disc rolls out while the camera dives through its centre hole into the release page.
 
-Currently, two official plugins are available:
+**Live:** [album-finder-wine.vercel.app](https://album-finder-wine.vercel.app)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Search and album data from the public iTunes Search API (no key needed)
+- Scroll or drag the shelf; it spins with inertia
+- Light and dark themes, remembered between visits
 
-## React Compiler
+Built with React, Vite, Three.js, `@react-three/fiber` and `@react-three/drei`. Design rules live in `DESIGN.md`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run it
 
-## Expanding the Oxlint configuration
+```bash
+npm install
+npm run dev      # local dev server
+npm run build    # production build to dist/
+npm run lint     # oxlint
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/App.jsx` | search state, shelf ↔ release page transition |
+| `src/scene/` | `Shelf.jsx` (3D sleeves, discs, platter, camera dive), `motion.js` (inertia) |
+| `src/ui/` | header with search and theme toggle, HUD, release page, blurred cover backdrop |
+| `src/lib/` | `itunes.js` (search + tracklists), `art.js` (cover art loading) |
