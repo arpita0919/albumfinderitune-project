@@ -26,4 +26,4 @@ npm run lint     # oxlint
 | `src/App.jsx` | search state, shelf ↔ release page transition |
 | `src/scene/` | `Shelf.jsx` (3D sleeves, discs, platter, camera dive), `motion.js` (inertia) |
 | `src/ui/` | header with search and theme toggle, HUD, release page, blurred cover backdrop |
-| `src/lib/` | `itunes.js` (search + tracklists), `art.js` (cover art loading) |
+| `src/lib/` | `itunes.js` (album search, tracklists, durations), `art.js` (cover loading, dominant colour, sleeve, spine, vinyl and label textures) |
