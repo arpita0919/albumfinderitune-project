@@ -126,6 +126,7 @@ export default function ReleasePage({ album, theme, phase, onBack, overlayRef })
       aria-modal="true"
       aria-label={`${album.title} by ${album.artist}`}
       aria-hidden={phase !== 'release'}
+      inert={phase !== 'release'}
     >
       <div className="release-inner">
         <header className="release-top">
