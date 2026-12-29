@@ -15,7 +15,7 @@ function Timeline({ albums, active, onPick }) {
   const current = albums[active]
 
   return (
-    <div className="timeline" aria-label="Release timeline">
+    <div className="timeline" role="group" aria-label="Release timeline">
       <div className="ticks">
         {Array.from({ length: (years.length - 1) * 4 + 1 }, (_, i) => (
           <span key={i} className={`tick ${i % 4 === 0 ? 'major' : ''}`} style={{ left: `${(i / ((years.length - 1) * 4)) * 100}%` }} />
@@ -49,8 +49,8 @@ export default function Hud({ albums, active, status, query, onStep, onPick, hid
   const a = albums[active]
   return (
     <section className={`hud ${hidden ? 'is-hidden' : ''}`}>
-      {status === 'empty' && <p className="hud-note">Nothing on the shelf for “{query}”. Try another artist.</p>}
-      {status === 'error' && <p className="hud-note">The archive didn’t answer. Check your connection and search again.</p>}
+      {status === 'empty' && <p className="hud-note" role="status">Nothing on the shelf for “{query}”. Try another artist.</p>}
+      {status === 'error' && <p className="hud-note" role="status">The archive didn’t answer. Check your connection and search again.</p>}
       {a && (
         <>
           <div className="hud-row">
